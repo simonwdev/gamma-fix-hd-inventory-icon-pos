@@ -19,8 +19,9 @@
       - keeps the rotation-fix math for rotated base icons and the demonized
         inv_grid_scale handling, and reads icon_override.ltx when present.
 
-    If utils_ui or ini_sys are missing this script does nothing; without the
-    HD pack no `_x` sections exist and the redirect never triggers.
+    If utils_ui or ini_sys are missing this script does nothing. Without the HD
+    pack the redirect still applies: GAMMA 0.9.5.1's 3DSS ships its own
+    (non-HD) `_x` sections, meant for exactly this use.
 ]] --
 
 local DBG = false -- diagnostics, greppable as "FIXHD|" in the xray log

@@ -5,16 +5,19 @@ being drawn or placed wrong in the inventory:
 
 - **464- Inventory Open Lag Reducer**: sorted icons no longer claim double-size tiles
 - **468- Inventory Antifreeze**: items added to a big inventory mid-sort no longer throw sort errors
-- **110- SortingPlus**: favourite/junk marks sit on the icon again; items taken or dropped while looting land on the right rows; its highlight bookkeeping is back
+- **110- SortingPlus**: favourite/junk marks sit on the icon again; items taken or dropped while looting land on the right rows
 - **Looting Takes Time REDUX**: corpse loot grids pack tightly again instead of leaving cell-wide gaps
 - **HD Attachment Icons For GAMMA**: scoped weapon variants the pack doesn't cover now draw its straight gun-mounted scope icons instead of the diagonal inventory item icon
-- **MartinLore's Stalker 2 icons**: the RPK-74 draws a gun again instead of a garbled crop of unrelated weapons, and the drum-mag RPK-16 is no longer squashed when the icon pack isn't installed; 31 more scoped and kitted weapon variants the pack repoints but doesn't re-map - the SA-58 AUS kits, the camo AK-101/103s, the Trijicon M4/AK-74 PMC, the scoped UMPs and the rest - stop drawing a cropped fragment of a neighbouring gun or an empty cell
+- **MartinLore's Stalker 2 icons**: the RPK-74 draws a gun again instead of a garbled crop of unrelated weapons, and the drum-mag RPK-16 is no longer squashed when the icon pack isn't installed; 32 more scoped and kitted weapon variants the pack repoints but doesn't re-map - the SA-58 AUS kits, the camo AK-101/103s, the Trijicon M4/AK-74 PMC, the scoped UMPs and the rest - stop drawing a cropped fragment of a neighbouring gun or an empty cell
 - **ilrathCXV's Meat Spoiling Timer in Tooltips**: the "hours until rotten" line is back on raw and cooked meat; meat and patch stacks expand in the picker again, so you can take the freshest piece
 - **G.A.M.M.A. Artefacts Reinvention**: stacks of artefacts, junk artefacts, outfit attachments and mutant hides open in the picker again, so you can take a specific one instead of only the one on top (a self-inflicted regression, broken in v0.6.0)
 - **UI Rework G.A.M.M.A. Style - Sota**: food tooltips read satiety as a percentage instead of a raw kcal figure; a stack shows the best-condition item on top; carry-weight bonuses keep their decimal, so a 1.58 kg backpack stops reading as 2 kg
 - **The Collector**: the magnifier and checkmark marks sit in the icon's top-right corner again instead of floating an icon-width to the right
+- **Hideout Furniture Expansion**: the snowflake on meat stored in the fridge sits in the icon's top-right corner again instead of floating an icon-width to the right
 
-Each fix disables itself if its mod isn't installed.
+Each script fix disables itself if its mod isn't installed. The Stalker 2 icon
+configs can't: without that pack, the weapons they cover show their base gun's
+icon instead of their own.
 
 ## Load order
 
@@ -73,9 +76,9 @@ anyway.
 
 3. SortingPlus favourite/junk mark icons: their positions were computed from
    the unscaled icon axis, drawing marks about twice too far right and down on
-   HD icons. This wraps the functors to use the rendered icon size. The junk
-   mark sits at the right edge, the favourite mark at the left edge (original
-   SortingPlus layout).
+   HD icons. This wraps the functors to use the rendered icon size. Both
+   marks sit at the right edge, as in SortingPlus itself; an item can only have
+   one of them at a time.
 
 4. Looting Takes Time REDUX corpse layout: that mod precomputes a stable grid
    layout for corpse items (so items keep their spots while the search reveals
@@ -94,7 +97,8 @@ anyway.
    to its `_x` variant when one exists, strips the vanilla
    `wpn_addon_scope_` prefix, and shifts the coordinates to keep the visual
    center in place. It keeps the rotation-fix math and the `inv_grid_scale`
-   handling.
+   handling. GAMMA 0.9.5.1's 3DSS ships its own non-HD `_x` icons for the same
+   purpose, so the redirect also applies without the HD pack.
 
 6. Meat spoiling tooltip: the "In-game Hours until Rotten" line comes from
    ilrathCXV's Meat Spoiling Timer via a `ui_item.build_desc_footer` override.
@@ -106,7 +110,8 @@ anyway.
    `expiration_table` file-local; we borrow the live reference through its
    public `save_state`, which only writes into the table it's handed. Footer
    layout, colour thresholds and the `cxv_*` strings are the originals (the
-   strings still load, only the script was overridden).
+   strings still load, only the script was overridden). If ilrathCXV's copy wins
+   the load order instead, this skips itself, since the line is already there.
 
 7. RPK-74 icon: MartinLore's Stalker 2 icons moves the RPK family onto the
    `ui\ui_stalker2_rifles` HD atlas by patching the parent section
@@ -151,7 +156,10 @@ anyway.
    renderer is deliberate. Sota mutates the same shared entry anyway,
    `eat_satiety` has `track=false` so it always takes the text branch where those
    two fields decide the printed unit, and the renderer itself is unreachable
-   (`idp_stats_tt` is a function-local).
+   (`idp_stats_tt` is a function-local). Sota's hunger tooltip reads the same
+   entry's magnitude to work out kcal, so the original value is stored in
+   `ui_inventory.satiety_max` first. Without Sota's UI Rework this does nothing,
+   since kcal is what GAMMA itself shows.
 
 9. Meat and patch stacks not expanding in the picker: Anomaly only offers the
    per-item picker when a section declares `use_condition`, which meat and
@@ -226,14 +234,7 @@ anyway.
     acceptable only because the file being overridden belongs to the unmaintained
     framework.
 
-11. SortingPlus highlight overrides: its copy of `zzz_rax_sortingplus_mcm.script`
-    adds a `highlight_set` flag so `UnHighlight_All` can skip its sweep over
-    every cell when nothing is highlighted, and clears a cell's highlight in
-    `UICellItem:Update` so it cannot outlive a recycled cell. The framework's
-    fork has none of the three. This one came out of auditing the forks rather
-    than from a reported symptom, so see the file header for what to watch.
-
-12. Carry-weight stats rounded to whole kilos: Sota's `utils_ui.script` forces
+11. Carry-weight stats rounded to whole kilos: Sota's `utils_ui.script` forces
     the tooltip decimal-place setting to 1 for `additional_inventory_weight` and
     `boost_max_weight`; the framework's fork predates that, so both fall back to
     the MCM default of 0. `stats_round_idp` already protects values under 1 kg,
@@ -254,7 +255,7 @@ anyway.
     no such declaration. Assigning nil creates no table key, so all three look
     identical from here.
 
-13. The same crop, on 31 more variants: the RPK-74 above is one instance of a
+12. The same crop, on 32 more variants: the RPK-74 above is one instance of a
     pattern, not a one-off. MartinLore's pack repoints a weapon family by
     patching only the family's parent section, and every scoped or kitted
     child that redeclares its own `inv_grid_x/y/width/height` keeps legacy
@@ -269,7 +270,7 @@ anyway.
     merged `system.ltx` that flags 389 sections; discarding the ones with no
     `inv_grid_scale` (magazines, the GROT family - consistent atlas, no HD
     involvement) leaves the real ones. Each was confirmed by cropping the rect
-    out of the atlas it resolves to: all 31 weapons are a crop of a
+    out of the atlas it resolves to: all 32 weapons are a crop of a
     neighbouring gun, a splice of two, or blank space.
 
     - `ui_stalker2_rifles`: `wpn_ace52_aim_low`, `_point_aimpro`, `_rakurs`;
@@ -277,7 +278,7 @@ anyway.
       its `_1p29`/`_kobra`/`_ps01`; `wpn_ak103_camo` and the same three;
       `wpn_ak74_pmc_trijicon_rmr`; `wpn_fal_aus_kit_aus_tri`,
       `_kit_fal_leup`, `_kit_sa5x_spec` (the "SA-58 AUS Scout / Marauder /
-      Defender"); `wpn_m4_tac_trijicon_rmr`
+      Defender"); `wpn_m4_tac_trijicon_rmr`; `wpn_aug_merc_acog`
     - `ui_stalker2_smgs`: `wpn_aug_freedom_eot`, `wpn_kriss_vector_rmr`,
       `wpn_ump45_ac10632`, `_acog`, `_eot`
     - `ui_stalker2_pistols`: `wpn_beretta_alt`
@@ -299,7 +300,7 @@ anyway.
     the `ammo_*_verybad` degraded-ammo variants, and `gl_test_shell*`. Those
     all currently draw an empty cell.
 
-14. The Collector marks: that ModDB addon marks collectable items with a
+13. The Collector marks: that ModDB addon marks collectable items with a
     magnifier, and collected ones with a checkmark, at `x = axis.w - 13` from
     the unscaled axis. On HD icons that is twice the icon width, so the mark
     floats past the right edge, often over a neighbouring item. Same bug and
@@ -316,29 +317,42 @@ anyway.
     it outranks HD_Inventory_Icons_Framework it undoes that correction for
     every mod, so install it below the framework or delete that file.
 
+14. Fridge snowflake: `meat_spoiling.script` (Hideout Furniture Expansion, and
+    ilrathCXV's Meat Spoiling Timer) marks meat stored in the fridge with a
+    snowflake at `x = axis.w - 13 - 2` from the unscaled axis. On HD icons that
+    is an icon-width past the right edge, where the next item usually covers
+    it, so only the last meat in a row appears to have a stray snowflake.
+
+    The HD framework corrects this, but only inside its own copy of
+    `meat_spoiling.script`, which comes with its GAMMA and Hideout Furniture
+    Expansion patches. If neither is installed, or another copy outranks them,
+    the correction is gone. The mark functor is an anonymous closure, so there
+    is nothing to wrap by name. Instead `rax_icon_layers.register` is wrapped at
+    chunk load, and the functor registered as `frozen_meat` gets its x
+    recomputed from the rendered width. It works whichever copy wins, and
+    changes nothing if the framework's does.
+
 
 ## Files
 
-Three of these replace a file another mod ships, and have to win the MO2
-conflict: the `seax_*` script, `zzzz_loot_searching.script`, and
-`unlocalizer_fix_hd_icon_pos.ltx`. Everything else uses a filename no other mod
-uses.
+Two of these replace a file another mod ships, and have to win the MO2
+conflict: the `seax_*` script and `zzzz_loot_searching.script`. Everything else
+uses a filename no other mod uses.
 
 | File | Role |
 |------|------|
 | `gamedata/scripts/seax_sortingplus_opt_sort_by_kind.script` | Replaces the copy from mod 464. Scale/override-aware footprints, SortingPlus cache priming, lazy caches, nil-guarded comparator. |
-| `gamedata/scripts/zzz_aaa_hd_icon_mark_pos_fix.script` | Wraps SortingPlus' `icon_junk`/`icon_favs` at `on_game_start` to correct mark positions. Named `zzz_aaa_*` so it wraps before SortingPlus registers the functors. Also wraps The Collector's `icon_collectable` at chunk load, which is before any `on_game_start`. |
+| `gamedata/scripts/zzz_aaa_hd_icon_mark_pos_fix.script` | Wraps SortingPlus' `icon_junk`/`icon_favs` at `on_game_start` to correct mark positions. Named `zzz_aaa_*` so it wraps before SortingPlus registers the functors. Also wraps The Collector's `icon_collectable`, and `rax_icon_layers.register` for the fridge snowflake, at chunk load, which is before any `on_game_start`. |
 | `gamedata/scripts/zzz_aaa_hd_attachment_layer_fix.script` | Replaces `UICellItem:Create_Layer` at `on_game_start` to redirect attachment overlays to the HD pack's gun-mounted `_x` icons. |
 | `gamedata/scripts/zzzz_loot_searching.script` | Patched copy of Looting Takes Time REDUX's script. Only `get_sort_info` changed, to scale-correct the precomputed corpse grid. |
-| `gamedata/scripts/zzz_aaa_meat_spoiling_tooltip_fix.script` | Re-adds ilrathCXV's `ui_item.build_desc_footer` spoiling-timer line at chunk load (the `zzz_` prefix loads it after `ui_item`/`meat_spoiling`), reading the live timer via `meat_spoiling.save_state`. No-ops if `meat_spoiling` isn't loaded. |
-| `gamedata/scripts/zzz_aaa_food_satiety_percent_fix.script` | Wraps `ish_item_stats.override_stats_table` at chunk load, after Sota's own wrapper, to set `eat_satiety` back to `magnitude=100` / `unit="st_perc"`. Only rewrites the kcal form, so it no-ops if another mod owns the entry. |
+| `gamedata/scripts/zzz_aaa_meat_spoiling_tooltip_fix.script` | Re-adds ilrathCXV's `ui_item.build_desc_footer` spoiling-timer line at chunk load (the `zzz_` prefix loads it after `ui_item`/`meat_spoiling`), reading the live timer via `meat_spoiling.save_state`. No-ops if `meat_spoiling` isn't loaded, or if `meat_spoiling.new_get_param` exists, meaning ilrathCXV's copy won and already adds the line. |
+| `gamedata/scripts/zzz_aaa_food_satiety_percent_fix.script` | Wraps `ish_item_stats.override_stats_table` at chunk load, after Sota's own wrapper, to set `eat_satiety` back to `magnitude=100` / `unit="st_perc"`. Keeps the original magnitude for Sota's hunger tooltip. No-ops without Sota's UI Rework, or if the entry is not in kcal form. |
 | `gamedata/scripts/zzz_aaa_meat_stack_picker_fix.script` | Re-adds ilrathCXV's `Picker_Toggle` / `new_get_param` pair so meat and patch stacks expand in the picker. Chains to the displaced `ui_inventory.SYS_GetParam` rather than the global, which is what keeps Artefacts Reinvention's picker working for artefacts, outfit attachments and mutant hides. Skips itself if `meat_spoiling.new_get_param` exists, meaning ilrathCXV's copy won. |
 | `gamedata/scripts/zzz_aaa_best_condition_stacking_fix.script` | Re-adds `FindChildIdByBestCondition`, the `AddChild` promotion, and `ResetToChild`. Skips itself if `UICellItem.FindChildIdByBestCondition` exists, meaning Sota's copy won. |
-| `gamedata/scripts/zzz_aaa_sortingplus_highlight_fix.script` | Re-adds SortingPlus' `UIInventory:Highlight` / `UnHighlight_All` / `UICellItem:Update` overrides. No marker exists to detect SortingPlus' copy, so all three are written to be safe if applied twice. |
 | `gamedata/scripts/zzz_aaa_weight_rounding_fix.script` | Wraps `utils_ui.get_stats_value` to record the current stat, and the unlocalized `utils_ui.stats_round_idp` to force 1 decimal place on the two carry-weight stats, both at `on_game_start`. Logs a one-time `! FIXHD\|` warning and no-ops if `utils_ui.stats_round_idp` is nil, without asserting which of the three possible causes it was. |
 | `gamedata/configs/unlocalizers/unlocalizer_fix_hd_stats_rounding.ltx` | Promotes `utils_ui`'s file-local `stats_round_idp` out of file scope for the fix above. Kept separate from the SortingPlus unlocalizer so that one stays byte-identical to mod 464's copy; sections merge across every file in the folder. Requires modded exes. |
 | `gamedata/configs/mod_system_zzzzzzzzzzzzzzzzzzzzzzzzzzz_fix_rpk74_hd_icon.ltx` | DLTX override deleting `wpn_rpk74`'s stale grid coordinates so it inherits the ones the icon pack sets on `wpn_rpk`. DLTX applies patches in filename order (`FS_FileSet` is sorted by name, `Xr_ini.cpp`), not MO2 order, so the long `z` run is what makes this land after the icon pack's `mod_system_zzzzzzzzzzzzzzz_s2rifles.ltx`. |
-| `gamedata/configs/mod_system_zzzzzzzzzzzzzzzzzzzzzzzzzzz_fix_s2_variant_hd_icons.ltx` | Same override for 31 other weapon variants the icon pack repoints through a parent section without re-mapping the child's own coordinates. Found by auditing every section in the merged `system.ltx` for `dltx_get_filename_of_line(sec, "icons_texture")` disagreeing with the same call for `inv_grid_x`. Needs the same long `z` run, and covers `_s2pistols` too, whose run is the longest of the pack's at 18. |
+| `gamedata/configs/mod_system_zzzzzzzzzzzzzzzzzzzzzzzzzzz_fix_s2_variant_hd_icons.ltx` | Same override for 32 other weapon variants the icon pack repoints through a parent section without re-mapping the child's own coordinates. Found by auditing every section in the merged `system.ltx` for `dltx_get_filename_of_line(sec, "icons_texture")` disagreeing with the same call for `inv_grid_x`. Needs the same long `z` run, and covers `_s2pistols` too, whose run is the longest of the pack's at 18. |
 | `gamedata/configs/unlocalizers/unlocalizer_fix_hd_icon_pos.ltx` | Exposes SortingPlus' local `favorite_itms`/`junk_itms`/`item_order` to our sort factory. Identical to (and safely additive with) the config mod 464 ships; needed because Inventory Antifreeze activates our `seax_*` script by filename even when 464 itself is disabled. |
 
 ## Install

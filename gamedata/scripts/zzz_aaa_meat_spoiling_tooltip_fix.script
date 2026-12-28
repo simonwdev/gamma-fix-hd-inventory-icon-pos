@@ -43,6 +43,13 @@ if not (ui_item and ui_item.build_desc_footer) then
     return
 end
 
+-- new_get_param exists only in ilrathCXV's copy (same marker the stack picker
+-- fix uses). If it is present then that copy won the load order and has already
+-- added this line to the footer; wrapping it again would print it twice.
+if meat_spoiling.new_get_param then
+    return
+end
+
 
 
 local gt = game.translate_string

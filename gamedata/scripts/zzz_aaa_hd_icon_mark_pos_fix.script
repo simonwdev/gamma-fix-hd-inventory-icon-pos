@@ -10,9 +10,8 @@
     This wraps the original icon_junk/icon_favs functors: SortingPlus keeps
     deciding *whether* a mark is shown (bag checks, fav/junk state, MCM
     toggles); we only recompute the coordinates from the rendered icon size.
-      - junk mark: right edge, vertically centered
-      - favourite mark: left edge, vertically centered (original SortingPlus
-        layout, so an item marked as both shows both marks)
+    Both marks sit at the right edge, vertically centered, as in SortingPlus.
+    They cannot overlap: marking an item as one clears the other.
 
     If SortingPlus, the HD framework, or the utils_xml patches are missing,
     this script does nothing.
@@ -93,6 +92,45 @@ local function wrap_collector()
 end
 wrap_collector()
 
+-- The fridge snowflake (Hideout Furniture Expansion's meat_spoiling, also
+-- shipped by ilrathCXV's Meat Spoiling Timer) sits at x = axis.w - 13 - 2 from
+-- the unscaled axis, so on HD meat icons it floats an icon-width to the right.
+-- The HD framework only corrects this inside its own copy of
+-- meat_spoiling.script, so the fix is lost whenever another copy wins.
+-- The functor is an anonymous closure created in meat_spoiling.on_game_start,
+-- so the only seam is the register call itself: intercept it at chunk load,
+-- before any on_game_start. x is recomputed rather than shifted, so this
+-- changes nothing if the framework's already corrected copy won.
+local FREEZE_MARGIN = 2 -- meat_spoiling's own right-edge margin
+
+local function wrap_frozen_meat()
+    local ril = rax_icon_layers
+    if not (ril and type(ril.register) == "function") or ril.__fixhd_wrapped then return end
+
+    local orig_register = ril.register
+    ril.register = function(name, functor)
+        if name ~= "frozen_meat" or type(functor) ~= "function" then
+            return orig_register(name, functor)
+        end
+
+        return orig_register(name, function(cell, obj, sec)
+            local tbl = functor(cell, obj, sec)
+            if tbl and tbl.w then
+                local w = rendered_dims(sec)
+                if w then
+                    tbl.x = math.max(0, w - tbl.w - FREEZE_MARGIN)
+                end
+                if DBG then
+                    printf("FIXHD| mark frozen [%s] x=%s y=%s rendered_w=%s", sec, tbl.x, tbl.y, tostring(w))
+                end
+            end
+            return tbl
+        end)
+    end
+    ril.__fixhd_wrapped = true
+end
+wrap_frozen_meat()
+
 -- Diagnostic (DBG only): log the area every class-level FindFreeCell call
 -- actually claims, no matter which mod's implementation answers it.
 local ffc_logged = false
@@ -169,8 +207,8 @@ function on_game_start()
             if tbl then
                 local w, h = rendered_dims(sec)
                 if w then
-                    tbl.x = 0
-                    tbl.y = h / 2 - 11
+                    tbl.x = math.max(0, w - MARK)
+                    tbl.y = h / 2 - 7
                 end
                 if DBG then
                     printf("FIXHD| mark fav [%s] x=%s y=%s rendered=%sx%s", sec, tbl.x, tbl.y, tostring(w), tostring(h))

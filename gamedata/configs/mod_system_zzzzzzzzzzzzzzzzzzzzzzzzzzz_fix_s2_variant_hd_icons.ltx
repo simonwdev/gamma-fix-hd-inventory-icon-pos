@@ -1,4 +1,4 @@
-; Restores 31 weapon variants whose inventory icon renders as a cropped
+; Restores 32 weapon variants whose inventory icon renders as a cropped
 ; fragment of an unrelated gun, or as an empty cell, in the inventory and in
 ; the F7 debug spawner.
 ;
@@ -25,7 +25,7 @@
 ; muzzle half of the SA-58's own HD icon -- into a 3x1 cell instead of the
 ; parent's 600x200 px at (0,600) in 6x2. Every section listed here was
 ; checked by cropping the rect out of the atlas it actually resolves to:
-; all 31 are a crop of a neighbouring gun, a splice of two, or blank space.
+; all 32 are a crop of a neighbouring gun, a splice of two, or blank space.
 ;
 ; Fix, as with the RPK-74: delete the four stale coordinates so the
 ; inheritance the override was silently breaking is restored. DLTX drops a
@@ -168,6 +168,13 @@
 
 ; :wpn_m4_tac -- 10x4 @ (42,24). The stale rect at (158,4) is blank.
 ![wpn_m4_tac_trijicon_rmr]
+!inv_grid_width
+!inv_grid_height
+!inv_grid_x
+!inv_grid_y
+
+; :wpn_aug_merc -- 10x4 @ (32,20)
+![wpn_aug_merc_acog]
 !inv_grid_width
 !inv_grid_height
 !inv_grid_x

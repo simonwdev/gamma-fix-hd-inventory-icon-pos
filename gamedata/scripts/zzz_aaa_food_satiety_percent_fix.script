@@ -33,6 +33,15 @@
       that decide the printed unit. The renderer itself is not reachable from
       Lua: idp_stats_tt is a function-local inside UIInfoItem:Update.
 
+    Sota's hunger tooltip needs the original magnitude:
+      Hovering the hunger bar converts satiety to kcal using this same entry's
+      magnitude, read once on first use and kept in ui_inventory.satiety_max.
+      Rewriting the entry before that read made the tooltip show a tenth of the
+      real kcal, so the original value is stored there first.
+
+    Only runs with Sota's UI Rework. Without it, kcal is what GAMMA itself
+    displays, and there is nothing to restore.
+
     Safe with or without the framework:
       If the framework is absent (or later drops its utils_ui.script), Sota's
       renderer sets the very same magnitude=100 / unit="st_perc" on the very
@@ -55,6 +64,11 @@ if not (ish_item_stats and ish_item_stats.override_stats_table) then
     return
 end
 
+-- Sota ships one of these two, for GAMMA or for plain Anomaly.
+if not (sota_stats_tweak_gamma or sota_stats_tweak) then
+    return
+end
+
 
 
 local og_override_stats_table = ish_item_stats.override_stats_table
@@ -68,6 +82,10 @@ ish_item_stats.override_stats_table = function()
     -- Only rewrite the kcal form. Anything else means an upstream mod already
     -- owns this entry, and stomping it would repeat the bug we are fixing.
     if gr and (gr.unit == "st_kcal") then
+        -- Must happen before the rewrite; see the header.
+        if ui_inventory and not ui_inventory.satiety_max then
+            ui_inventory.satiety_max = gr.magnitude
+        end
         gr.magnitude = 100
         gr.unit = "st_perc"
     end
