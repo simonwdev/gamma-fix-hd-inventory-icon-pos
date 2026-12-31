@@ -16,6 +16,9 @@
         the configured coords so the visual center stays where the original
         layer icon's center would have been (the two often render the same
         size, in which case nothing moves);
+      - realigns a silencer that an upgrade swapped for a different one (MP9 and
+        MP5K "Silencer Affinity": Gemtech -> 9mm);
+      - raises the MP5K's silencer onto the barrel of MartinLore's Stalker 2 art;
       - keeps the rotation-fix math for rotated base icons and the demonized
         inv_grid_scale handling, and reads icon_override.ltx when present.
 
@@ -62,6 +65,18 @@ local function owner_param(sec, field)
     return SYS_GetParam(2, sec, field)
 end
 
+-- Item icon size, in cells, that GAMMA's layer coords were set for. Only listed
+-- where HD Attachment Icons gives the item icon a different size: reading the
+-- live config would then center on an icon the coords were never meant for.
+local AUTHORED_SIZE = {
+    ["1pn93n2_1gs"] = { 1, 1 },
+    ["atacr_voodoo"] = { 3, 1 },
+    ["gee36"] = { 3, 1 },
+    ["marchf"] = { 3, 1 },
+    ["pgo7gs"] = { 1, 2 },
+    ["side"] = { 3, 1 },
+}
+
 -- Gun-mounted `_x` variant for a layer section, plus the coord shift (in the
 -- 50px config space, before layer scale) that keeps the visual center where
 -- the original icon's center would be. Cached per section; false = no variant.
@@ -98,10 +113,71 @@ local function mount_redirect(sec_l)
 
     local ow, oh, os = layer_params(sec_l)
     local nw, nh, ns = layer_params(mounted)
-    local dx = (ow * 50 / os) - (nw * 50 / ns)
-    local dy = (oh * 50 / os) - (nh * 50 / ns)
+    local authored = AUTHORED_SIZE[sec_l]
+    if authored then
+        ow, oh, os = authored[1], authored[2], 1
+    end
+    -- Coords are the icon's top-left corner (the window is center-aligned and
+    -- placed at coord + half its size), so keeping the center in place takes
+    -- half the size difference.
+    local dx = ((ow * 50 / os) - (nw * 50 / ns)) / 2
+    local dy = ((oh * 50 / os) - (nh * 50 / ns)) / 2
     mount_cache[sec_l] = { mounted, dx, dy }
     return mounted, dx, dy
+end
+
+-- silencer_x/y are set per weapon, to fit the silencer the weapon lists in its
+-- own config. An upgrade can swap in another silencer, which is then drawn at
+-- those same coordinates (the upgrade's own silencer_x/y are never read for
+-- icons). The body starts at a different point inside each icon, so the new
+-- silencer ends up too far left, inside the handguard.
+-- Offsets are in the 50px config space and depend on the artwork, so they are
+-- keyed by the drawn silencer's texture; "default" is GAMMA's own icons.
+-- Gemtech -> 9mm is the only swap in GAMMA 0.9.5.1 that needs this.
+local SILENCER_SWAP = {
+    ["wpn_sil_gemtech"] = {
+        ["wpn_sil_9mm"] = {
+            ["default"] = { 12, 0 },
+            ["silencers_hd_icons"] = { 11.2, 0.5 },      -- HD Attachment Icons For GAMMA
+            ["ui_stalker2_aattachments"] = { 8, 2.8 },   -- MartinLore's Stalker 2 icons
+        },
+    },
+}
+
+-- MartinLore's Stalker 2 icons redraws the MP5K with a higher, longer barrel but
+-- leaves silencer_x/y at the values for GAMMA's picture, so every silencer hangs
+-- below the barrel. Applied only while both are still in place, so it stops by
+-- itself if the pack sets its own position. Keyed by silencer texture as above.
+local S2_MP5K = {
+    gun_texture = "ui_stalker2_smgs", x = 111, y = 6,
+    shift = {
+        ["default"] = { 3, -7 },
+        ["silencers_hd_icons"] = { 4, -7 },
+        ["ui_stalker2_aattachments"] = { 5, -11.5 },
+    },
+}
+
+local function texture_name(sec)
+    local tex = sec and utils_xml.get_icons_texture(sec)
+    return tex and string.match(string.lower(tex), "([^\\/]+)$") or "default"
+end
+
+local function silencer_shift(sec_m, sec_l, x, y)
+    local tex = texture_name(sec_l)
+    local dx, dy = 0, 0
+
+    if x == S2_MP5K.x and y == S2_MP5K.y and texture_name(sec_m) == S2_MP5K.gun_texture then
+        local d = S2_MP5K.shift[tex] or S2_MP5K.shift["default"]
+        dx, dy = d[1], d[2]
+    end
+
+    local own = sec_m and SYS_GetParam(0, sec_m, "silencer_name")
+    local swap = own and SILENCER_SWAP[own] and SILENCER_SWAP[own][sec_l]
+    if swap then
+        local d = swap[tex] or swap["default"]
+        dx, dy = dx + d[1], dy + d[2]
+    end
+    return dx, dy
 end
 
 function on_game_start()
@@ -122,16 +198,23 @@ function on_game_start()
 
         -- Redirect to the gun-mounted icon variant when one exists, keeping
         -- the visual center where the original layer icon's center would be.
-        -- Anchor math: the drawn center sits at coord + rendered size (in the
-        -- 50px config space), so the shift is the full size difference.
         local draw_sec = sec_l
         local mounted, dx, dy = mount_redirect(sec_l)
         if mounted then
-            x = x + dx * lscale
-            y = y + dy * lscale
+            x = x + dx
+            y = y + dy
             draw_sec = mounted
             if DBG then
                 printf("FIXHD| layer redirect [%s] -> [%s] on [%s] x=%s y=%s", sec_l, mounted, tostring(sec_m), x, y)
+            end
+        end
+
+        if str_x == "silencer_x" then
+            local sx, sy = silencer_shift(sec_m, sec_l, x, y)
+            x = x + sx
+            y = y + sy
+            if DBG and sx ~= 0 then
+                printf("FIXHD| silencer shift [%s] on [%s] x=%s y=%s", sec_l, tostring(sec_m), x, y)
             end
         end
 

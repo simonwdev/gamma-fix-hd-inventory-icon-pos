@@ -7,7 +7,7 @@ being drawn or placed wrong in the inventory:
 - **468- Inventory Antifreeze**: items added to a big inventory mid-sort no longer throw sort errors
 - **110- SortingPlus**: favourite/junk marks sit on the icon again; items taken or dropped while looting land on the right rows
 - **Looting Takes Time REDUX**: corpse loot grids pack tightly again instead of leaving cell-wide gaps
-- **HD Attachment Icons For GAMMA**: scoped weapon variants the pack doesn't cover now draw its straight gun-mounted scope icons instead of the diagonal inventory item icon
+- **HD Attachment Icons For GAMMA**: scoped weapon variants the pack doesn't cover now draw its straight gun-mounted scope icons instead of the diagonal inventory item icon; the 9mm silencer lines up on the MP9 and MP5K after the "Silencer Affinity" upgrade; scopes sit where GAMMA puts them instead of too far forward
 - **MartinLore's Stalker 2 icons**: the RPK-74 draws a gun again instead of a garbled crop of unrelated weapons, and the drum-mag RPK-16 is no longer squashed when the icon pack isn't installed; 32 more scoped and kitted weapon variants the pack repoints but doesn't re-map - the SA-58 AUS kits, the camo AK-101/103s, the Trijicon M4/AK-74 PMC, the scoped UMPs and the rest - stop drawing a cropped fragment of a neighbouring gun or an empty cell
 - **ilrathCXV's Meat Spoiling Timer in Tooltips**: the "hours until rotten" line is back on raw and cooked meat; meat and patch stacks expand in the picker again, so you can take the freshest piece
 - **G.A.M.M.A. Artefacts Reinvention**: stacks of artefacts, junk artefacts, outfit attachments and mutant hides open in the picker again, so you can take a specific one instead of only the one on top (a self-inflicted regression, broken in v0.6.0)
@@ -96,9 +96,24 @@ anyway.
    `Create_Layer` is replaced with a version that redirects a layer section
    to its `_x` variant when one exists, strips the vanilla
    `wpn_addon_scope_` prefix, and shifts the coordinates to keep the visual
-   center in place. It keeps the rotation-fix math and the `inv_grid_scale`
+   center in place. The shift is half the difference in size between the two
+   icons, using GAMMA's original item icon size where the pack changed it (up to
+   v0.10.0 it was the whole difference, which pushed scopes such as the ACOG and
+   SUSAT too far forward). It keeps the rotation-fix math and the `inv_grid_scale`
    handling. GAMMA 0.9.5.1's 3DSS ships its own non-HD `_x` icons for the same
    purpose, so the redirect also applies without the HD pack.
+
+   The same function realigns swapped silencers. A weapon's `silencer_x/y` fit
+   the silencer named in its own config, but the "Silencer Affinity" upgrade
+   replaces the MP9's and MP5K's Gemtech with the 9mm one, which was then drawn
+   at the Gemtech's coordinates. The upgrade's own coordinates are never read
+   for icons, so the 9mm sank into the handguard. This happens with GAMMA's own
+   icons too. The offset depends on the artwork: it is measured for GAMMA's, this
+   pack's and MartinLore's silencers, and other packs get GAMMA's.
+
+   It also raises the MP5K's silencers with MartinLore's Stalker 2 icons. That
+   pack draws the barrel higher than GAMMA does but keeps GAMMA's `silencer_x/y`,
+   so every silencer hung below it.
 
 6. Meat spoiling tooltip: the "In-game Hours until Rotten" line comes from
    ilrathCXV's Meat Spoiling Timer via a `ui_item.build_desc_footer` override.
