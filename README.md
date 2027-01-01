@@ -8,6 +8,8 @@ being drawn or placed wrong in the inventory:
 - **110- SortingPlus**: favourite/junk marks sit on the icon again; items taken or dropped while looting land on the right rows
 - **Looting Takes Time REDUX**: corpse loot grids pack tightly again instead of leaving cell-wide gaps
 - **HD Attachment Icons For GAMMA**: scoped weapon variants the pack doesn't cover now draw its straight gun-mounted scope icons instead of the diagonal inventory item icon; the 9mm silencer lines up on the MP9 and MP5K after the "Silencer Affinity" upgrade; scopes sit where GAMMA puts them instead of too far forward
+- **Kos' GRIP (GAMMA Remastered Icon Pack)**: 42 gun variants stop drawing a piece of another gun or an empty cell, as with the Stalker 2 pack below; the 9mm silencer lines up on the MP9 and MP5K; scopes are no longer pushed half a cell off by this mod, and sit on the gun instead of floating above it on the weapons GRIP doesn't position itself
+- **Artefacts in IAM, AAC and AAM containers**: their icon is back with GRIP or the Stalker 2 pack, instead of an empty cell
 - **MartinLore's Stalker 2 icons**: the RPK-74 draws a gun again instead of a garbled crop of unrelated weapons, and the drum-mag RPK-16 is no longer squashed when the icon pack isn't installed; 32 more scoped and kitted weapon variants the pack repoints but doesn't re-map - the SA-58 AUS kits, the camo AK-101/103s, the Trijicon M4/AK-74 PMC, the scoped UMPs and the rest - stop drawing a cropped fragment of a neighbouring gun or an empty cell
 - **ilrathCXV's Meat Spoiling Timer in Tooltips**: the "hours until rotten" line is back on raw and cooked meat; meat and patch stacks expand in the picker again, so you can take the freshest piece
 - **G.A.M.M.A. Artefacts Reinvention**: stacks of artefacts, junk artefacts, outfit attachments and mutant hides open in the picker again, so you can take a specific one instead of only the one on top (a self-inflicted regression, broken in v0.6.0)
@@ -15,17 +17,20 @@ being drawn or placed wrong in the inventory:
 - **The Collector**: the magnifier and checkmark marks sit in the icon's top-right corner again instead of floating an icon-width to the right
 - **Hideout Furniture Expansion**: the snowflake on meat stored in the fridge sits in the icon's top-right corner again instead of floating an icon-width to the right
 
-Each script fix disables itself if its mod isn't installed. The Stalker 2 icon
-configs can't: without that pack, the weapons they cover show their base gun's
-icon instead of their own.
+Each script fix disables itself if its mod isn't installed. The Stalker 2
+and GRIP configs can't: without either pack, the 36 weapons they cover show
+their base gun's icon instead of their own.
 
 ## Load order
 
 Towards the end, high priority. Only two files here can lose a conflict, and both
 need to win. `seax_sortingplus_opt_sort_by_kind.script` has to beat `464-
-Inventory Open Lag Reducer`, and `zzzz_loot_searching.script` has to beat
-`Looting_takes_time_REDUX`. REDUX is the later of the two in a stock GAMMA list,
-somewhere around position 830, so anything past it satisfies both. Near the end
+Inventory Open Lag Reducer` and, if installed, `Kos' GRIP` (its "Inventory Open
+Lag Reducer fix" option ships the same file), and `zzzz_loot_searching.script`
+has to beat `Looting_takes_time_REDUX`. So place this mod below GRIP, and don't
+use HD Attachment Icons together with GRIP: both move the same scopes and
+silencers. REDUX is the later of the two in a stock GAMMA list,
+somewhere around position 830. Near the end
 of the list is the easy answer.
 
 Nothing else constrains it. The `zzz_aaa_*` scripts, the unlocalizers and the
@@ -37,8 +42,8 @@ behaviour at runtime instead.
 Two other orderings get confused with MO2 priority. Script execution order is
 alphabetical by filename whatever the priority is, which is what the `zzz_aaa_`
 and `zzzz_` prefixes are for. DLTX also applies `mod_system_*` patches in
-filename order (`FS_FileSet` sorts by name, `Xr_ini.cpp`), which is why the two
-icon configs carry such a long `z` run.
+filename order (`FS_FileSet` sorts by name, `Xr_ini.cpp`). The three icon configs
+are named to load before the icon packs, so a pack's own icon always wins.
 
 ## The pattern behind most of these
 
@@ -100,7 +105,10 @@ anyway.
    icons, using GAMMA's original item icon size where the pack changed it (up to
    v0.10.0 it was the whole difference, which pushed scopes such as the ACOG and
    SUSAT too far forward). It keeps the rotation-fix math and the `inv_grid_scale`
-   handling. GAMMA 0.9.5.1's 3DSS ships its own non-HD `_x` icons for the same
+   handling. GAMMA's sizes are listed in the script, because HD packs change the
+   item icons: up to v0.10.1 only HD Attachment Icons' changes were covered, and
+   GRIP's wider and taller sights pushed the scope half a cell off on 290 guns.
+   GAMMA 0.9.5.1's 3DSS ships its own non-HD `_x` icons for the same
    purpose, so the redirect also applies without the HD pack.
 
    The same function realigns swapped silencers. A weapon's `silencer_x/y` fit
@@ -109,7 +117,16 @@ anyway.
    at the Gemtech's coordinates. The upgrade's own coordinates are never read
    for icons, so the 9mm sank into the handguard. This happens with GAMMA's own
    icons too. The offset depends on the artwork: it is measured for GAMMA's, this
-   pack's and MartinLore's silencers, and other packs get GAMMA's.
+   pack's, MartinLore's and GRIP's silencers, and other packs get GAMMA's.
+
+   GRIP's scopes need one more step. GAMMA's scope pictures include the side
+   bracket that reaches down over the receiver, and GRIP draws the scope alone,
+   so keeping the center in place left it floating on the 562 gun and scope
+   pairs GRIP does not position itself. The script holds the underside of each
+   GRIP scope (39) and the top line of each gun picture (72), measured from GRIP
+   v1.7, and puts one on the other with the same small overlap GRIP uses. The
+   1PN93 also moves forward, as its bracket used to reach the receiver from
+   behind. A gun picture not in the list keeps the centered position.
 
    It also raises the MP5K's silencers with MartinLore's Stalker 2 icons. That
    pack draws the barrel higher than GAMMA does but keeps GAMMA's `silencer_x/y`,
@@ -309,11 +326,17 @@ anyway.
     assigned `inv_grid_scale` would leak a level further down. Every parent
     the deletions fall back to was checked to render correctly first.
 
+    GRIP repoints families the same way and breaks most of the same variants,
+    plus three of its own: `wpn_beretta_m9_upgr_kit`, `wpn_pm_bas_custom` and
+    `wpn_pmm_bas`. It does draw seven of the variants itself (the AUG with the
+    ACOG, the three SA-58 kits and the three K98s). Up to v0.10.1 this config
+    loaded last and replaced those with the base gun, so it now loads before the
+    icon packs: GAMMA's stale coordinates are deleted, and a pack's own are kept.
+
     Not fixed, because they are not weapons and the right owner is elsewhere:
-    the same audit flags the artefact-in-container sections
-    (`af_*_af_aac`/`_aam`/`_iam`, coordinates from `items_container_*.ltx`),
-    the `ammo_*_verybad` degraded-ammo variants, and `gl_test_shell*`. Those
-    all currently draw an empty cell.
+    the same audit flags the `ammo_*_verybad` degraded-ammo variants,
+    `gl_test_shell*` and `af_death_lamp_lead_box`. Those all currently draw an
+    empty cell.
 
 13. The Collector marks: that ModDB addon marks collectable items with a
     magnifier, and collected ones with a checkmark, at `x = axis.w - 13` from
@@ -347,6 +370,16 @@ anyway.
     recomputed from the rendered width. It works whichever copy wins, and
     changes nothing if the framework's does.
 
+15. Artefacts in containers: `[af_medusa_af_aac]:af_medusa, af_aac` takes its
+    grid position from the container, the last parent. The container never sets
+    `icons_texture` or `inv_grid_scale`, as its icon is on the default sheet, so
+    when a pack moves the artefact to its own sheet those two come from the
+    artefact. The container's position is then looked up on the wrong sheet, and
+    the cell is empty: 105 items with GRIP, 108 with Stalker 2. Both values are
+    now set to their defaults on the three containers, which every item inherits.
+    That changes nothing without an HD pack, and a pack that draws its own
+    containers still overrides it.
+
 
 ## Files
 
@@ -366,8 +399,9 @@ uses a filename no other mod uses.
 | `gamedata/scripts/zzz_aaa_best_condition_stacking_fix.script` | Re-adds `FindChildIdByBestCondition`, the `AddChild` promotion, and `ResetToChild`. Skips itself if `UICellItem.FindChildIdByBestCondition` exists, meaning Sota's copy won. |
 | `gamedata/scripts/zzz_aaa_weight_rounding_fix.script` | Wraps `utils_ui.get_stats_value` to record the current stat, and the unlocalized `utils_ui.stats_round_idp` to force 1 decimal place on the two carry-weight stats, both at `on_game_start`. Logs a one-time `! FIXHD\|` warning and no-ops if `utils_ui.stats_round_idp` is nil, without asserting which of the three possible causes it was. |
 | `gamedata/configs/unlocalizers/unlocalizer_fix_hd_stats_rounding.ltx` | Promotes `utils_ui`'s file-local `stats_round_idp` out of file scope for the fix above. Kept separate from the SortingPlus unlocalizer so that one stays byte-identical to mod 464's copy; sections merge across every file in the folder. Requires modded exes. |
-| `gamedata/configs/mod_system_zzzzzzzzzzzzzzzzzzzzzzzzzzz_fix_rpk74_hd_icon.ltx` | DLTX override deleting `wpn_rpk74`'s stale grid coordinates so it inherits the ones the icon pack sets on `wpn_rpk`. DLTX applies patches in filename order (`FS_FileSet` is sorted by name, `Xr_ini.cpp`), not MO2 order, so the long `z` run is what makes this land after the icon pack's `mod_system_zzzzzzzzzzzzzzz_s2rifles.ltx`. |
-| `gamedata/configs/mod_system_zzzzzzzzzzzzzzzzzzzzzzzzzzz_fix_s2_variant_hd_icons.ltx` | Same override for 32 other weapon variants the icon pack repoints through a parent section without re-mapping the child's own coordinates. Found by auditing every section in the merged `system.ltx` for `dltx_get_filename_of_line(sec, "icons_texture")` disagreeing with the same call for `inv_grid_x`. Needs the same long `z` run, and covers `_s2pistols` too, whose run is the longest of the pack's at 18. |
+| `gamedata/configs/mod_system_zzz_fix_rpk74_hd_icon.ltx` | DLTX override deleting `wpn_rpk74`'s stale grid coordinates so it inherits the ones the icon pack sets on `wpn_rpk`. DLTX applies patches in filename order (`FS_FileSet` is sorted by name, `Xr_ini.cpp`), not MO2 order. `zzz_` lands after GAMMA's own `mod_system_zz_*` files and before the icon packs, whose names start with seven or more `z`. |
+| `gamedata/configs/mod_system_zzz_fix_s2_variant_hd_icons.ltx` | Same override for 35 other weapon variants the icon packs repoint through a parent section without re-mapping the child's own coordinates. Found by auditing every section in the merged `system.ltx` for `dltx_get_filename_of_line(sec, "icons_texture")` disagreeing with the same call for `inv_grid_x`. |
+| `gamedata/configs/mod_system_aaa_fix_artefact_container_icons.ltx` | Sets the default `icons_texture` and `inv_grid_scale` on `af_iam`, `af_aac` and `af_aam`, so artefacts stored in them draw the container again. Sorts first, so any pack can override it. |
 | `gamedata/configs/unlocalizers/unlocalizer_fix_hd_icon_pos.ltx` | Exposes SortingPlus' local `favorite_itms`/`junk_itms`/`item_order` to our sort factory. Identical to (and safely additive with) the config mod 464 ships; needed because Inventory Antifreeze activates our `seax_*` script by filename even when 464 itself is disabled. |
 
 ## Install
@@ -379,6 +413,10 @@ Those are "464- Inventory Open Lag Reducer - sea-ex" (for
 "Looting_takes_time_REDUX_by_Priler_update_" (for `zzzz_loot_searching.script`).
 REDUX is the later of the two, so anything past it satisfies both. The load order
 section above covers why nothing else here cares about priority.
+
+Updating from v0.10.1 or earlier: choose Replace in MO2, not Merge. Two config
+files were renamed in v0.11.0, and the old ones would keep overriding GRIP's
+icons.
 
 For development, `scripts\link-mo2-mod.ps1` creates a junction that exposes the
 repo as an MO2 mod, so changes are playable without copying files:

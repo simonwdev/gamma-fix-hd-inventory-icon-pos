@@ -1,4 +1,4 @@
-; Restores 32 weapon variants whose inventory icon renders as a cropped
+; Restores 35 weapon variants whose inventory icon renders as a cropped
 ; fragment of an unrelated gun, or as an empty cell, in the inventory and in
 ; the F7 debug spawner.
 ;
@@ -46,8 +46,12 @@
 ; gun, and nothing garbled. A DLTX patch cannot be conditioned on another
 ; mod's presence, so that is the tradeoff.
 ;
-; Filename sorts after every mod_system_*_s2*.ltx in the icon pack
-; (s2pistols carries the longest z-run, 18) so these deletions apply last.
+; Filename sorts after GAMMA's own files (mod_system_zz_3dss_k98_mod.ltx sets
+; some of these coordinates) and before the icon packs, whose names start with
+; seven or more z. A pack that gives one of these variants its own icon then
+; overrides the deletion. GRIP does for seven of them: wpn_aug_merc_acog, the
+; three wpn_fal_aus_kit_* and the three wpn_k98_*. Up to v0.10.1 this file
+; loaded last and replaced those with the base gun.
 
 ; ---- ui\ui_stalker2_rifles ------------------------------------------------
 
@@ -265,6 +269,31 @@
 !inv_grid_y
 
 ![wpn_sks_tac_pritseldob]
+!inv_grid_width
+!inv_grid_height
+!inv_grid_x
+!inv_grid_y
+
+; ---- ui\ui_GRIP_pistol ----------------------------------------------------
+; GRIP (GAMMA Remastered Icon Pack) repoints weapon families the same way, and
+; the variants above break with it too. These three are only missing in GRIP;
+; the Stalker 2 pack draws them itself.
+
+; :wpn_beretta
+![wpn_beretta_m9_upgr_kit]
+!inv_grid_width
+!inv_grid_height
+!inv_grid_x
+!inv_grid_y
+
+; :wpn_pm_bas
+![wpn_pm_bas_custom]
+!inv_grid_width
+!inv_grid_height
+!inv_grid_x
+!inv_grid_y
+
+![wpn_pmm_bas]
 !inv_grid_width
 !inv_grid_height
 !inv_grid_x

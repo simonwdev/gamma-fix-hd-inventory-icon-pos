@@ -1,0 +1,30 @@
+; Restores the icon of artefacts stored in an IAM, AAC or AAM container when an
+; HD artefact icon pack is installed (GRIP, MartinLore's Stalker 2 icons).
+;
+; Those items inherit both the artefact and the container, container last:
+;
+;   [af_medusa_af_aac]:af_medusa, af_aac
+;
+; so they take their grid position from the container. The container has no
+; icons_texture or inv_grid_scale of its own, though, because its icon is on the
+; default sheet. Once a pack moves the artefact to its own sheet, those two come
+; from the artefact, and the container's position is looked up on the pack's
+; sheet. That spot is blank: 105 items with GRIP, 108 with Stalker 2.
+;
+; Giving the containers the values they already have by default is enough, as the
+; last parent wins. Nothing changes without an HD pack.
+;
+; Filename sorts before the icon packs on purpose: a pack that draws its own
+; containers (193- Maids HD Icons does) overrides this.
+
+![af_iam]
+icons_texture  = ui\ui_icon_equipment
+inv_grid_scale = 1
+
+![af_aac]
+icons_texture  = ui\ui_icon_equipment
+inv_grid_scale = 1
+
+![af_aam]
+icons_texture  = ui\ui_icon_equipment
+inv_grid_scale = 1

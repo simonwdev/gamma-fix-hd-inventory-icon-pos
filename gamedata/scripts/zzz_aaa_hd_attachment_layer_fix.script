@@ -19,6 +19,7 @@
       - realigns a silencer that an upgrade swapped for a different one (MP9 and
         MP5K "Silencer Affinity": Gemtech -> 9mm);
       - raises the MP5K's silencer onto the barrel of MartinLore's Stalker 2 art;
+      - seats GRIP's scopes on the guns GRIP does not position itself;
       - keeps the rotation-fix math for rotated base icons and the demonized
         inv_grid_scale handling, and reads icon_override.ltx when present.
 
@@ -65,17 +66,24 @@ local function owner_param(sec, field)
     return SYS_GetParam(2, sec, field)
 end
 
--- Item icon size, in cells, that GAMMA's layer coords were set for. Only listed
--- where HD Attachment Icons gives the item icon a different size: reading the
--- live config would then center on an icon the coords were never meant for.
-local AUTHORED_SIZE = {
-    ["1pn93n2_1gs"] = { 1, 1 },
-    ["atacr_voodoo"] = { 3, 1 },
-    ["gee36"] = { 3, 1 },
-    ["marchf"] = { 3, 1 },
-    ["pgo7gs"] = { 1, 2 },
-    ["side"] = { 3, 1 },
-}
+-- Item icon size, in cells, that GAMMA's layer coords were set for. HD packs
+-- resize these item icons (GRIP makes most sights twice as wide or tall, to fit
+-- a label), so reading the live config would center on an icon the coords were
+-- never meant for. Scopes not listed here use the live size.
+local AUTHORED_SIZE = {}
+for size, names in pairs({
+    ["1x1"] = "0kp2 1p29 1p76 1p78gs 1p87 1pn93 1pn93n2_1gs ac10632 ac11090 aim_low aimpoint c-more compm4s "
+        .. "d0cter deltapoint e0t2 ekp8_02 ekp8_18 eot exps3 he510 kemper kobra mepro okp pka point_aimpro "
+        .. "rakurs rmr uh2",
+    ["1x2"] = "pgo7gs",
+    ["2x1"] = "1p59 acog gauss_sight leupold pn23 pn23f ps01 pso1m21 pso2 specter susat uh1_magd",
+    ["3x1"] = "atacr_voodoo gee36 marchf side",
+}) do
+    local w, h = string.match(size, "(%d)x(%d)")
+    for name in string.gmatch(names, "%S+") do
+        AUTHORED_SIZE[name] = { tonumber(w), tonumber(h) }
+    end
+end
 
 -- Gun-mounted `_x` variant for a layer section, plus the coord shift (in the
 -- 50px config space, before layer scale) that keeps the visual center where
@@ -140,6 +148,7 @@ local SILENCER_SWAP = {
             ["default"] = { 12, 0 },
             ["silencers_hd_icons"] = { 11.2, 0.5 },      -- HD Attachment Icons For GAMMA
             ["ui_stalker2_aattachments"] = { 8, 2.8 },   -- MartinLore's Stalker 2 icons
+            ["ui_grip_supressors"] = { 20, -0.6 },       -- GRIP (GAMMA Remastered Icon Pack)
         },
     },
 }
@@ -160,6 +169,68 @@ local S2_MP5K = {
 local function texture_name(sec)
     local tex = sec and utils_xml.get_icons_texture(sec)
     return tex and string.match(string.lower(tex), "([^\\/]+)$") or "default"
+end
+
+-- "a=1 b=2.5" -> { a = 1, b = 2.5 }
+local function parse_pairs(str)
+    local t = {}
+    for k, v in string.gmatch(str, "(%S+)=(%S+)") do
+        t[k] = tonumber(v)
+    end
+    return t
+end
+
+-- Where the underside of each GRIP gun-mounted scope is inside its icon.
+-- Most of GAMMA's scope pictures include a tall side bracket that reaches down
+-- over the receiver. GRIP draws the scope alone, so keeping the center in place
+-- leaves it hanging above the gun on the weapons GRIP does not position itself.
+-- Measured from GRIP v1.7, in the 50px config space.
+local GRIP_SCOPE_TEXTURE = "ui_grip_scopes_x"
+local GRIP_SCOPE_BOTTOM = parse_pairs("0kp2_x=32 1p29_x=25.5 1p59_x=32 1p76_x=26 1p78gs_x=25.5 1p87_x=33 1pn93_x=27.5 "
+        .. "1pn93n2_1gs_x=28 ac10632_x=31.5 acog_x=35 aim_low_x=29.5 aimpoint_x=31.5 c-more_x=30 "
+        .. "compm4s_x=33 d0cter_x=29.5 deltapoint_x=30 e0t2_x=31.5 ekp8_02_x=27.5 ekp8_18_x=33 "
+        .. "eot_x=32.5 exps3_x=33 gauss_sight_x=35.5 he510_x=32.5 kemper_x=32 kobra_x=23.5 "
+        .. "leupold_x=36 marchf_x=35.5 mepro_x=33.5 okp_x=25.5 pka_x=24.5 pn23_x=34 "
+        .. "point_aimpro_x=35.5 ps01_x=26.5 pso1m21_x=25.5 pso2_x=25.5 rmr_x=29.5 specter_x=34 "
+        .. "susat_x=33 uh2_x=33")
+
+-- Top line of the gun where a scope sits, per gun icon (texture, then
+-- inv_grid_x,inv_grid_y=height). A gun icon not listed keeps the centered spot.
+local GUN_TOP = {
+    ["g36rwap_weapon_icons"] = parse_pairs("0,8=24"),
+    ["remademeowie_icon"] = parse_pairs("2,5=3"),
+    ["rwapam17_weapon_icons"] = parse_pairs("0,0=17"),
+    ["svu_icon_sheet"] = parse_pairs("0,2=16"),
+    ["ui_crepis_ninefamilyguns"] = parse_pairs("1,2=38"),
+    ["ui_grip_ar"] = parse_pairs("0,4=21.5 0,12=22 0,16=21 0,20=22 0,44=22.5 0,48=22.5 0,52=22.5 8,12=21.5 8,44=19.5 "
+        .. "10,16=21 10,24=20.5 12,32=22 20,8=21 20,16=21 20,20=22.5 20,48=22.5 20,52=21 "
+        .. "28,12=23 30,8=26.5 30,20=21 30,52=21 40,16=16.5"),
+    ["ui_grip_shotgun"] = parse_pairs("10,12=25 36,4=33 42,0=33.5 50,12=23.5"),
+    ["ui_grip_smg"] = parse_pairs("0,8=22 4,16=27 6,4=31.5 10,16=22.5 16,8=15.5 16,16=23 24,4=45.5"),
+    ["ui_icon_bas"] = parse_pairs("3,26=27 3,32=21 8,4=28 8,10=28 8,26=27 12,0=27 12,4=26 12,8=30 12,16=24 13,18=25 "
+        .. "13,24=27 16,22=24 17,0=21.5 17,6=26 17,10=30 18,24=26 18,28=25 24,4=8 52,7=2.5"),
+    ["ui_icon_equipment"] = parse_pairs("25,52=29 25,54=32 30,56=34 30,62=29.5 35,0=28 35,4=31 40,28=23 41,72=35 41,74=27 "
+        .. "46,74=17 59,70=21 59,72=25 70,72=41"),
+    ["ui_icon_isg_ak"] = parse_pairs("0,0=30"),
+    ["ui_icon_saiga"] = parse_pairs("0,0=7"),
+}
+
+-- GRIP's own scopes overlap the gun by this much, on nearly every weapon.
+local GRIP_SCOPE_OVERLAP = 1.5
+
+-- In GAMMA's 1PN93 picture the bracket reaches forward to the receiver, so the
+-- scope alone ends up behind it, over the stock.
+local GRIP_SCOPE_FORWARD = { ["1pn93_x"] = 24, ["1pn93n2_1gs_x"] = 24 }
+
+-- Extra x, and the y that seats a GRIP scope on the gun. Nil keeps it centered.
+local function grip_scope_seat(sec_m, mounted)
+    local bottom = GRIP_SCOPE_BOTTOM[mounted]
+    if not bottom or texture_name(mounted) ~= GRIP_SCOPE_TEXTURE then return end
+    local tops = GUN_TOP[texture_name(sec_m)]
+    local gx, gy = owner_param(sec_m, "inv_grid_x"), owner_param(sec_m, "inv_grid_y")
+    local top = tops and gx and gy and tops[string.format("%d,%d", gx, gy)]
+    if not top then return end
+    return GRIP_SCOPE_FORWARD[mounted] or 0, top + GRIP_SCOPE_OVERLAP - bottom
 end
 
 local function silencer_shift(sec_m, sec_l, x, y)
@@ -201,8 +272,9 @@ function on_game_start()
         local draw_sec = sec_l
         local mounted, dx, dy = mount_redirect(sec_l)
         if mounted then
-            x = x + dx
-            y = y + dy
+            local seat_dx, seat_y = grip_scope_seat(sec_m, mounted)
+            x = x + dx + (seat_dx or 0)
+            y = seat_y or (y + dy)
             draw_sec = mounted
             if DBG then
                 printf("FIXHD| layer redirect [%s] -> [%s] on [%s] x=%s y=%s", sec_l, mounted, tostring(sec_m), x, y)
