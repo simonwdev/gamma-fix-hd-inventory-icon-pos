@@ -1,0 +1,145 @@
+; Stops items that keep GAMMA's picture from being drawn at half size, or with the
+; wrong height, when an HD icon pack is installed.
+;
+; HD packs (GRIP, MartinLore's Stalker 2 icons, HD Attachment Icons) draw at
+; double size and set inv_grid_scale = 2 to shrink the result to its cell. They
+; patch the base item, and a variant with its own picture still inherits that
+; scale:
+;
+;   ![wpn_protecta]                     GRIP art, scale 2
+;   [wpn_protecta_nimble]:wpn_protecta  own 5x2 picture on ui_icon_striker
+;
+; so the variant's normal-size picture is shrunk as well. Where a variant leaves
+; out its width or height, it takes the pack's doubled value for that too, as
+; wpn_sv98_custom does.
+;
+; The values here are the ones GAMMA itself uses, so nothing changes without an
+; icon pack. Variants further down (the Protecta Nimble's 25 sights, for
+; instance) inherit them.
+;
+; Found by listing every section in the merged configs whose icons_texture is
+; not from a pack but whose grid values are, by inheritance. Filename sorts
+; first, so any mod that gives one of these its own HD picture wins.
+
+; Stalker 2
+![af_lucifer]
+inv_grid_scale  = 1
+
+; GRIP
+![itm_placeable_trashcan]
+inv_grid_scale  = 1
+
+; GRIP, Stalker 2
+![wpn_beretta_modern]
+inv_grid_scale  = 1
+
+; Stalker 2
+![wpn_desert_eagle_nimble_lazup_pl15]
+inv_grid_width  = 2
+inv_grid_height = 1
+inv_grid_scale  = 1
+
+; GRIP
+![wpn_glock_custom]
+inv_grid_scale  = 1
+
+; GRIP
+![wpn_ithacam37_sawnoff]
+inv_grid_scale  = 1
+
+; GRIP
+![wpn_knife9]
+inv_grid_scale  = 1
+
+; GRIP, Stalker 2
+![wpn_kriss_vector_gee36]
+inv_grid_width  = 4
+inv_grid_height = 2
+inv_grid_scale  = 1
+
+; GRIP, Stalker 2
+![wpn_l85]
+inv_grid_scale  = 1
+
+; Stalker 2
+![wpn_m4a1_siber_marchf]
+inv_grid_width  = 5
+inv_grid_height = 2
+inv_grid_scale  = 1
+
+; GRIP, Stalker 2
+![wpn_pm_actor_pm_upgr_kit]
+inv_grid_scale  = 1
+
+; GRIP
+![wpn_pm_custom_lazup_pl15]
+inv_grid_scale  = 1
+
+; GRIP
+![wpn_pp2000_operator]
+inv_grid_scale  = 1
+
+; GRIP
+![wpn_ppsh41_rednew]
+inv_grid_scale  = 1
+
+; GRIP
+![wpn_ppsh41_woodnew]
+inv_grid_scale  = 1
+
+; GRIP
+![wpn_protecta_aim]
+inv_grid_scale  = 1
+
+; GRIP
+![wpn_protecta_camo]
+inv_grid_scale  = 1
+
+; GRIP
+![wpn_protecta_custom]
+inv_grid_scale  = 1
+
+; GRIP
+![wpn_protecta_nimble]
+inv_grid_scale  = 1
+
+; HD Attachment Icons
+![wpn_sil_osprey]
+inv_grid_scale  = 1
+
+; GRIP
+![wpn_sv98_custom]
+inv_grid_height = 2
+inv_grid_scale  = 1
+
+; GRIP
+![wpn_svu_alt]
+inv_grid_scale  = 1
+
+; GRIP
+![wpn_toz34_bull]
+inv_grid_scale  = 1
+
+; GRIP
+![wpn_tt33_modern_tt_upgr_kit]
+inv_grid_scale  = 1
+
+; GRIP, Stalker 2
+![wpn_val_modern]
+inv_grid_scale  = 1
+
+; GRIP, Stalker 2
+![wpn_vintorez]
+inv_grid_scale  = 1
+
+; GRIP, Stalker 2
+![wpn_vintorez_1pn93]
+inv_grid_scale  = 1
+
+; GRIP, Stalker 2
+![wpn_vintorez_nimble]
+inv_grid_scale  = 1
+
+; GRIP, Stalker 2
+![wpn_winchester1873_ps01]
+inv_grid_scale  = 1

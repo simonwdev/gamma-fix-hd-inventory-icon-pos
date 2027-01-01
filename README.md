@@ -10,6 +10,7 @@ being drawn or placed wrong in the inventory:
 - **HD Attachment Icons For GAMMA**: scoped weapon variants the pack doesn't cover now draw its straight gun-mounted scope icons instead of the diagonal inventory item icon; the 9mm silencer lines up on the MP9 and MP5K after the "Silencer Affinity" upgrade; scopes sit where GAMMA puts them instead of too far forward
 - **Kos' GRIP (GAMMA Remastered Icon Pack)**: 42 gun variants stop drawing a piece of another gun or an empty cell, as with the Stalker 2 pack below; the 9mm silencer lines up on the MP9 and MP5K; scopes are no longer pushed half a cell off by this mod, and sit on the gun instead of floating above it on the weapons GRIP doesn't position itself
 - **Artefacts in IAM, AAC and AAM containers**: their icon is back with GRIP or the Stalker 2 pack, instead of an empty cell
+- **Guns an HD pack doesn't redraw**: variants such as the SV-98 and Protecta Nimble, the Vintorez and the L85 are no longer shrunk to half size (61 items with GRIP, 17 with the Stalker 2 icons)
 - **MartinLore's Stalker 2 icons**: the RPK-74 draws a gun again instead of a garbled crop of unrelated weapons, and the drum-mag RPK-16 is no longer squashed when the icon pack isn't installed; 32 more scoped and kitted weapon variants the pack repoints but doesn't re-map - the SA-58 AUS kits, the camo AK-101/103s, the Trijicon M4/AK-74 PMC, the scoped UMPs and the rest - stop drawing a cropped fragment of a neighbouring gun or an empty cell
 - **ilrathCXV's Meat Spoiling Timer in Tooltips**: the "hours until rotten" line is back on raw and cooked meat; meat and patch stacks expand in the picker again, so you can take the freshest piece
 - **G.A.M.M.A. Artefacts Reinvention**: stacks of artefacts, junk artefacts, outfit attachments and mutant hides open in the picker again, so you can take a specific one instead of only the one on top (a self-inflicted regression, broken in v0.6.0)
@@ -42,7 +43,7 @@ behaviour at runtime instead.
 Two other orderings get confused with MO2 priority. Script execution order is
 alphabetical by filename whatever the priority is, which is what the `zzz_aaa_`
 and `zzzz_` prefixes are for. DLTX also applies `mod_system_*` patches in
-filename order (`FS_FileSet` sorts by name, `Xr_ini.cpp`). The three icon configs
+filename order (`FS_FileSet` sorts by name, `Xr_ini.cpp`). The four icon configs
 are named to load before the icon packs, so a pack's own icon always wins.
 
 ## The pattern behind most of these
@@ -380,6 +381,21 @@ anyway.
     That changes nothing without an HD pack, and a pack that draws its own
     containers still overrides it.
 
+16. Guns drawn at half size: packs draw at double size and set
+    `inv_grid_scale = 2` on the base gun to shrink it back. A variant that keeps
+    its own GAMMA picture still inherits that scale, so its normal-size picture
+    is halved too, and any sight drawn on it ends up off the gun.
+    `wpn_sv98_custom` also leaves out its height, so it took the pack's doubled
+    one. The 29 items at the top of each chain now state the values GAMMA
+    already uses, and the other variants inherit them. Nothing changes without a
+    pack, and the file loads first, so a mod that gives one of these its own HD
+    picture still wins.
+
+    Not fixed: the Mossberg 590 with GRIP. GRIP does draw it, but mod 423
+    (Mossberg 590 Reanimation) loads later and puts its own picture back while
+    keeping GRIP's scale. Resetting it here would double the size of GRIP's
+    picture for anyone without mod 423.
+
 
 ## Files
 
@@ -402,6 +418,7 @@ uses a filename no other mod uses.
 | `gamedata/configs/mod_system_zzz_fix_rpk74_hd_icon.ltx` | DLTX override deleting `wpn_rpk74`'s stale grid coordinates so it inherits the ones the icon pack sets on `wpn_rpk`. DLTX applies patches in filename order (`FS_FileSet` is sorted by name, `Xr_ini.cpp`), not MO2 order. `zzz_` lands after GAMMA's own `mod_system_zz_*` files and before the icon packs, whose names start with seven or more `z`. |
 | `gamedata/configs/mod_system_zzz_fix_s2_variant_hd_icons.ltx` | Same override for 35 other weapon variants the icon packs repoint through a parent section without re-mapping the child's own coordinates. Found by auditing every section in the merged `system.ltx` for `dltx_get_filename_of_line(sec, "icons_texture")` disagreeing with the same call for `inv_grid_x`. |
 | `gamedata/configs/mod_system_aaa_fix_artefact_container_icons.ltx` | Sets the default `icons_texture` and `inv_grid_scale` on `af_iam`, `af_aac` and `af_aam`, so artefacts stored in them draw the container again. Sorts first, so any pack can override it. |
+| `gamedata/configs/mod_system_aaa_fix_inherited_icon_size.ltx` | Sets GAMMA's own scale, and width or height where missing, on 29 items that keep GAMMA's picture but inherit an HD pack's `inv_grid_scale = 2`. Sorts first, so any other mod can override it. |
 | `gamedata/configs/unlocalizers/unlocalizer_fix_hd_icon_pos.ltx` | Exposes SortingPlus' local `favorite_itms`/`junk_itms`/`item_order` to our sort factory. Identical to (and safely additive with) the config mod 464 ships; needed because Inventory Antifreeze activates our `seax_*` script by filename even when 464 itself is disabled. |
 
 ## Install
