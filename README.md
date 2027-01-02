@@ -8,7 +8,7 @@ being drawn or placed wrong in the inventory:
 - **110- SortingPlus**: favourite/junk marks sit on the icon again; items taken or dropped while looting land on the right rows
 - **Looting Takes Time REDUX**: corpse loot grids pack tightly again instead of leaving cell-wide gaps
 - **HD Attachment Icons For GAMMA**: scoped weapon variants the pack doesn't cover now draw its straight gun-mounted scope icons instead of the diagonal inventory item icon; the 9mm silencer lines up on the MP9 and MP5K after the "Silencer Affinity" upgrade; scopes sit where GAMMA puts them instead of too far forward
-- **Kos' GRIP (GAMMA Remastered Icon Pack)**: 42 gun variants stop drawing a piece of another gun or an empty cell, as with the Stalker 2 pack below; the 9mm silencer lines up on the MP9 and MP5K; scopes are no longer pushed half a cell off by this mod, and sit on the gun instead of floating above it on the weapons GRIP doesn't position itself
+- **Kos' GRIP (GAMMA Remastered Icon Pack)**: 42 gun variants stop drawing a piece of another gun or an empty cell, as with the Stalker 2 pack below; the 9mm silencer lines up on the MP9 and MP5K; scopes are no longer pushed half a cell off by this mod, and sit on the gun instead of floating above it on the weapons GRIP doesn't position itself; silencers meet the muzzle and gun-mounted sights sit on the rail on guns GRIP doesn't redraw, including ones from weapon mods such as Kmack's SR2 Veresk Remodel
 - **Artefacts in IAM, AAC and AAM containers**: their icon is back with GRIP or the Stalker 2 pack, instead of an empty cell
 - **Guns an HD pack doesn't redraw**: variants such as the SV-98 and Protecta Nimble, the Vintorez and the L85 are no longer shrunk to half size (61 items with GRIP, 17 with the Stalker 2 icons)
 - **MartinLore's Stalker 2 icons**: the RPK-74 draws a gun again instead of a garbled crop of unrelated weapons, and the drum-mag RPK-16 is no longer squashed when the icon pack isn't installed; 32 more scoped and kitted weapon variants the pack repoints but doesn't re-map - the SA-58 AUS kits, the camo AK-101/103s, the Trijicon M4/AK-74 PMC, the scoped UMPs and the rest - stop drawing a cropped fragment of a neighbouring gun or an empty cell
@@ -128,6 +128,19 @@ anyway.
    v1.7, and puts one on the other with the same small overlap GRIP uses. The
    1PN93 also moves forward, as its bracket used to reach the receiver from
    behind. A gun picture not in the list keeps the centered position.
+
+   GRIP's silencers have a similar problem. They start at a different point
+   inside their icon than GAMMA's, by up to 27 pixels. GRIP moves `silencer_x/y`
+   to match on the guns it redraws, but a gun that keeps another picture also
+   keeps coordinates made for GAMMA's silencers, so the silencer floated off the
+   muzzle: by more than 2 pixels on 324 of GAMMA's 561 such variants (AM-17,
+   Glock Custom, USP Tactical, AK-74M), and on guns added by weapon mods. The
+   script holds the difference for each GRIP silencer (35).
+
+   The same goes for guns that list a gun-mounted `_x` sight directly, with
+   coordinates made for 3DSS's `_x` pictures: 166 variants in GAMMA, and every
+   sight on Kmack's SR2 Veresk Remodel. The script holds the difference for 75
+   sights. Guns GRIP draws or positions itself are left alone in both cases.
 
    It also raises the MP5K's silencers with MartinLore's Stalker 2 icons. That
    pack draws the barrel higher than GAMMA does but keeps GAMMA's `silencer_x/y`,

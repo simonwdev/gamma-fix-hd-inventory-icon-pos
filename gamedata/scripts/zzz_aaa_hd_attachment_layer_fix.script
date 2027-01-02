@@ -20,6 +20,8 @@
         MP5K "Silencer Affinity": Gemtech -> 9mm);
       - raises the MP5K's silencer onto the barrel of MartinLore's Stalker 2 art;
       - seats GRIP's scopes on the guns GRIP does not position itself;
+      - lines up GRIP's silencers and gun-mounted scopes on guns GRIP does not
+        redraw, including guns from other mods;
       - keeps the rotation-fix math for rotated base icons and the demonized
         inv_grid_scale handling, and reads icon_override.ltx when present.
 
@@ -233,19 +235,102 @@ local function grip_scope_seat(sec_m, mounted)
     return GRIP_SCOPE_FORWARD[mounted] or 0, top + GRIP_SCOPE_OVERLAP - bottom
 end
 
+-- GRIP's silencers start at a different point inside their icon than GAMMA's.
+-- GRIP moves silencer_x/y to match on the guns it redraws, but a gun that keeps
+-- another picture (GAMMA's, or a weapon mod's own) also keeps coordinates made
+-- for GAMMA's silencers, so the silencer floats off the muzzle or sinks into it.
+-- GAMMA's body position minus GRIP's (left edge, center line), measured from
+-- GRIP v1.7, in the 50px config space.
+local GRIP_SILENCER_TEXTURE = "ui_grip_supressors"
+local GRIP_SILENCER_DX = parse_pairs("wpn_sil_45=2.5 wpn_sil_57=-1.5 wpn_sil_9a91=-2.5 wpn_sil_9mm=-0.5 wpn_sil_aac762=2 "
+        .. "wpn_sil_aps=-22 wpn_sil_ash12=1.5 wpn_sil_atg=-20.5 wpn_sil_black_box=-9 wpn_sil_daniel=-9 "
+        .. "wpn_sil_forester=-2 wpn_sil_geks545=-2.5 wpn_sil_gemtech=-10 wpn_sil_grot=5 wpn_sil_hex23=-6 "
+        .. "wpn_sil_kac4=16 wpn_sil_kek12=-4.5 wpn_sil_kzrzp=-12.5 wpn_sil_lapu7=-11.5 wpn_sil_m42k=-2 "
+        .. "wpn_sil_nato=1.5 wpn_sil_osp9=-5.5 wpn_sil_pbs1=-2.5 wpn_sil_pbs4=-12 wpn_sil_pl15=5.5 "
+        .. "wpn_sil_rotor=-3 wpn_sil_salvo=-12 wpn_sil_spec_isg=7.5 wpn_sil_sr1m=-5 wpn_sil_sr25=0 "
+        .. "wpn_sil_surfire=-4 wpn_sil_tgp-a=-27 wpn_sil_tgpv=-6 wpn_sil_veresk=-8.5 wpn_sil_vihr=-2.5")
+local GRIP_SILENCER_DY = parse_pairs("wpn_sil_45=-0.5 wpn_sil_57=-0.2 wpn_sil_9a91=-0.2 wpn_sil_9mm=-0.8 wpn_sil_aac762=-0.2 "
+        .. "wpn_sil_aps=-1 wpn_sil_ash12=1.2 wpn_sil_atg=-1 wpn_sil_black_box=-1 wpn_sil_daniel=1.5 "
+        .. "wpn_sil_forester=0.8 wpn_sil_geks545=1.8 wpn_sil_gemtech=0.5 wpn_sil_grot=2 wpn_sil_hex23=2 "
+        .. "wpn_sil_kac4=0.5 wpn_sil_kek12=-0.8 wpn_sil_kzrzp=-0.8 wpn_sil_lapu7=-0.8 wpn_sil_m42k=-1.2 "
+        .. "wpn_sil_nato=-2 wpn_sil_osp9=-0.5 wpn_sil_pbs1=-0.2 wpn_sil_pbs4=-0.5 wpn_sil_pl15=-1.2 "
+        .. "wpn_sil_rotor=0.8 wpn_sil_salvo=0.8 wpn_sil_spec_isg=1.8 wpn_sil_sr1m=-1.2 wpn_sil_sr25=-1 "
+        .. "wpn_sil_surfire=0.5 wpn_sil_tgp-a=2.2 wpn_sil_tgpv=-2.8 wpn_sil_veresk=0.2 wpn_sil_vihr=-1")
+
+-- Guns GRIP positions without redrawing them ("gun texture:silencer_x,silencer_y").
+local GRIP_SILENCER_PLACED = {
+    ["remademeowie_icon:75,-18"] = true, -- wpn_pm_custom
+    ["remademeowie_icon:78,-20"] = true, -- wpn_tt33_modern_tt_upgr_kit
+    ["ui_icon_bas:200,14"] = true, -- wpn_l85_m2
+    ["ui_icon_equipment:179,25"] = true, -- wpn_p90
+    ["ui_icon_kriss_nude:163,8"] = true, -- wpn_kriss_vector
+}
+
+-- True when a GRIP silencer is drawn on a gun GRIP neither drew nor positioned.
+local function grip_silencer_unplaced(sec_m, tex, x, y)
+    if tex ~= GRIP_SILENCER_TEXTURE then return false end
+    local gun = texture_name(sec_m)
+    return not string.find(gun, "^ui_grip_") and not GRIP_SILENCER_PLACED[string.format("%s:%g,%g", gun, x, y)]
+end
+
+-- The same goes for guns that list a gun-mounted `_x` scope directly, with
+-- coordinates made for GAMMA's (3DSS) `_x` pictures. GRIP's are smaller, so the
+-- scope hangs above the gun, and some icons are twice as wide.
+-- GAMMA's picture minus GRIP's (center, underside), measured from GRIP v1.7, in
+-- the 50px config space.
+local GRIP_MOUNT_DX = parse_pairs("0kp2_x=-0.2 1p29_x=0 1p59_x=-4 1p63_x=-2.2 1p76_x=-1.8 1p78gs_x=-2.8 1p87_x=2 1pn93_x=25.2 "
+        .. "1pn93n2_1gs_x=21.8 ac10632_x=0 acog_x=-25.2 ado_x=1 aim_acro_x=-1.2 aim_low_x=1.5 "
+        .. "aimpoint_x=0.5 bossxe_x=-25.5 bravo4_x=2.2 c-more_x=-0.2 c79_x=-26 cant_x=2.8 compm4s_x=0.2 "
+        .. "cortex_x=-4 d0cter_x=0.2 deltapoint_x=2.2 devo_x=0.8 e0t2_magd_x=0.5 e0t2_x=1 echo1_x=-24.8 "
+        .. "ekp8_02_x=2.2 ekp8_18_x=2.2 eot_x=2 exps3_x=0.8 gauss_sight_x=3 gee36_x=-28.2 hamr_x=-0.2 "
+        .. "hco_x=-1.2 he510_x=1.8 kemper_x=0.2 kobra_x=1 kp_sr2_x=-0.5 laz_x=-1.8 lco1_x=0.5 "
+        .. "leupold_x=0.2 march_f_shorty_x=-1.8 marchf_x=-25.2 mepro_x=-0.8 monstrum_x=-1.8 okp_x=2.2 "
+        .. "p1x42_x=-0.8 pgo7gs_x=0.8 pk6_x=-0.2 pka_x=1.2 pn23_x=0.2 po4x34_x=2.5 point_aimpro_x=0.5 "
+        .. "ps01_x=-0.2 ps320_x=0 pso1m21_x=-2 pso2_x=-2 pu_x=-0.2 razorhd_x=-4 rmr_x=1 romeo4_x=-1 "
+        .. "romeo8_x=0.2 side_x=-25.2 skeet_x=1.5 specter_x=0.8 susat_x=-25.8 t12_x=0.2 tac30_x=-3.2 "
+        .. "trihawk_x=-24.5 uh1_magd_x=-0.8 uh2_x=0 vulcan_x=0 zf4_x=2.5")
+local GRIP_MOUNT_DY = parse_pairs("0kp2_x=-2 1p29_x=-1.5 1p59_x=2 1p63_x=-1 1p76_x=1 1p78gs_x=7.5 1p87_x=8 1pn93_x=-0.5 "
+        .. "1pn93n2_1gs_x=-2 ac10632_x=5.5 acog_x=1 ado_x=11 aim_acro_x=15 aim_low_x=3.5 aimpoint_x=12.5 "
+        .. "bossxe_x=9 bravo4_x=8.5 c-more_x=4 c79_x=4 cant_x=3.5 compm4s_x=12 cortex_x=0.5 d0cter_x=7.5 "
+        .. "deltapoint_x=4 devo_x=7.5 e0t2_magd_x=6.5 e0t2_x=8.5 echo1_x=3.5 ekp8_02_x=3.5 ekp8_18_x=-5 "
+        .. "eot_x=2.5 exps3_x=7 gauss_sight_x=-2.5 gee36_x=3 hamr_x=10.5 hco_x=13.5 he510_x=5.5 "
+        .. "kemper_x=8 kobra_x=7.5 kp_sr2_x=1 laz_x=18.5 lco1_x=2.5 leupold_x=3 march_f_shorty_x=6 "
+        .. "marchf_x=-0.5 mepro_x=-1.5 monstrum_x=7 okp_x=8.5 p1x42_x=10 pgo7gs_x=-4 pk6_x=6.5 pka_x=7.5 "
+        .. "pn23_x=9 po4x34_x=5 point_aimpro_x=7.5 ps01_x=3.5 ps320_x=7 pso1m21_x=4.5 pso2_x=4.5 "
+        .. "pu_x=5.5 razorhd_x=7.5 rmr_x=2.5 romeo4_x=15 romeo8_x=11.5 side_x=12 skeet_x=3 specter_x=7 "
+        .. "susat_x=4 t12_x=8.5 tac30_x=3 trihawk_x=5 uh1_magd_x=7.5 uh2_x=7 vulcan_x=6 zf4_x=-3")
+
+-- Scopes GRIP positions on guns it does not redraw ("gun texture:scope:x,y").
+local GRIP_MOUNT_PLACED = {
+    ["remademeowie_icon:laz_x:42,-6"] = true, -- wpn_pm_custom_lazup_pl15
+    ["ui_crepis_ninefamilyguns:1pn93_x:79,3"] = true, -- wpn_vintorez_1pn93
+    ["ui_icon_equipment:specter_x:0,-12"] = true, -- wpn_ash12_sup_sup
+}
+
+local function grip_mount_shift(sec_m, sec_l, x, y)
+    local dy = sec_l and GRIP_MOUNT_DY[sec_l]
+    if not dy or texture_name(sec_l) ~= GRIP_SCOPE_TEXTURE then return 0, 0 end
+    local gun = texture_name(sec_m)
+    if string.find(gun, "^ui_grip_") or GRIP_MOUNT_PLACED[string.format("%s:%s:%g,%g", gun, sec_l, x, y)] then return 0, 0 end
+    return GRIP_MOUNT_DX[sec_l], dy
+end
+
 local function silencer_shift(sec_m, sec_l, x, y)
     local tex = texture_name(sec_l)
     local dx, dy = 0, 0
+    local unplaced = grip_silencer_unplaced(sec_m, tex, x, y)
 
     if x == S2_MP5K.x and y == S2_MP5K.y and texture_name(sec_m) == S2_MP5K.gun_texture then
         local d = S2_MP5K.shift[tex] or S2_MP5K.shift["default"]
         dx, dy = d[1], d[2]
+    elseif unplaced then
+        dx, dy = GRIP_SILENCER_DX[sec_l] or 0, GRIP_SILENCER_DY[sec_l] or 0
     end
 
     local own = sec_m and SYS_GetParam(0, sec_m, "silencer_name")
     local swap = own and SILENCER_SWAP[own] and SILENCER_SWAP[own][sec_l]
     if swap then
-        local d = swap[tex] or swap["default"]
+        local d = not unplaced and swap[tex] or swap["default"]
         dx, dy = dx + d[1], dy + d[2]
     end
     return dx, dy
@@ -279,6 +364,10 @@ function on_game_start()
             if DBG then
                 printf("FIXHD| layer redirect [%s] -> [%s] on [%s] x=%s y=%s", sec_l, mounted, tostring(sec_m), x, y)
             end
+        else
+            local mx, my = grip_mount_shift(sec_m, sec_l, x, y)
+            x = x + mx
+            y = y + my
         end
 
         if str_x == "silencer_x" then
